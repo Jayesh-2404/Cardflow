@@ -4,7 +4,7 @@ import { useAutoGrow } from '../lib/autoGrow';
 import { absTime, dayLabel, relTime } from '../lib/format';
 import type { EventType, JournalEvent } from '../lib/api';
 
-const EVENT_ICON: Record<EventType, IconName> = {
+export const EVENT_ICON: Record<EventType, IconName> = {
   created: 'plus',
   updated: 'pencil',
   moved: 'chevronRight',
@@ -18,7 +18,7 @@ const EVENT_ICON: Record<EventType, IconName> = {
   'git-commit': 'hash',
 };
 
-const EVENT_TONE: Record<EventType, string> = {
+export const EVENT_TONE: Record<EventType, string> = {
   created: 'var(--kb-ok)',
   updated: 'var(--kb-muted)',
   moved: 'var(--kb-accent)',
