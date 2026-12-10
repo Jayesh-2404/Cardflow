@@ -9,9 +9,18 @@ import type {
 } from '../types';
 
 
-export const API_BASE = (
-  (import.meta.env.VITE_API_URL as string | undefined) || 'http://localhost:4000'
-).replace(/\/$/, '');
+/**
+ * API origin. A production build calls its own origin: vercel.json rewrites
+ * /api/* to the Render API, so the auth cookies are first-party. Cross-site
+ * cookies are dropped by default in Brave and Safari, which logged people out
+ * on every load. VITE_API_URL is only needed for a host with no proxy.
+ */
+const configured = (import.meta.env.VITE_API_URL as string | undefined)?.trim();
+
+export const API_BASE = (configured || (import.meta.env.PROD ? '' : 'http://localhost:4000')).replace(
+  /\/$/,
+  '',
+);
 
 export class ApiError extends Error {
   status: number;

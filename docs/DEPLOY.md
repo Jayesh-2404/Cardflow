@@ -137,22 +137,16 @@ interfaces by default; the host only needs to map its `PORT`.
 | Root Directory | repo root (this repo is the app; leave it empty) |
 | Framework Preset | Vite (leave; `vercel.json` pins build command, output dir and the SPA rewrite) |
 
-Environment variable (**Production** scope):
+No `VITE_API_URL` on Vercel. `vercel.json` rewrites `/api/*` to the API, so the app
+calls its own origin and the auth cookies are first-party. That is the fix for "signed in,
+then bounced to login": Brave and Safari drop cross-site cookies by default, so a
+`vercel.app` page talking straight to `onrender.com` cannot keep a session. If the var is
+still set in the dashboard, delete it and redeploy — a set value wins over the proxy.
+
+Verify the proxy:
 
 ```
-VITE_API_URL=https://your-api.onrender.com
-```
-
-`VITE_API_URL` is inlined into the JS bundle **at build time** — changing it in the
-dashboard does nothing until you redeploy. To catch the classic mistake early, a
-production Vercel build with no `VITE_API_URL` now fails with a message saying exactly
-this; preview and local builds only warn, so a preview without the var does not go red.
-
-Verify the deployed bundle carries the URL:
-
-```
-curl -s https://your-board.vercel.app/ | grep -o '/assets/[^"]*\.js'
-curl -s https://your-board.vercel.app/assets/<that-file>.js | grep -o 'https://[a-z0-9.-]*onrender\.com'
+curl -s https://your-board.vercel.app/api/health
 ```
 
 ### Any other static host
@@ -225,7 +219,7 @@ Then, in the browser, the checklist:
 
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
-| UI: "API unreachable", but `curl /api/health` is 200 | `FRONTEND_ORIGIN` mismatched (scheme, host, trailing slash) or `VITE_API_URL` stale | Fix the var, restart/redeploy; check the ACAO header test in §5 |
+| UI: "API unreachable", but `curl /api/health` is 200 | `FRONTEND_ORIGIN` mismatched (scheme, host, trailing slash), or `VITE_API_URL` still set on Vercel so the proxy is bypassed | Fix the var, restart/redeploy; check the ACAO header test in §5 |
 | Build log: `TS7016 ... Could not find a declaration file` | devDependencies skipped under `NODE_ENV=production` | Build command must be `npm ci --include=dev && npm run build` |
 | `prisma migrate deploy` hangs or fails on Neon | `DIRECT_URL` points at the pooler | Use the direct (non-pooler) connection string |
 | Server exits at boot with "Server configuration is invalid" | one of the checks above (JWT strength, `FRONTEND_ORIGIN`, `NODE_ENV`, port) | The message lists exactly what to set; reproduce locally with `npm run preflight` and the same values |
