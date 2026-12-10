@@ -28,6 +28,7 @@ import TaskEditor, { type EditorDraft } from './components/TaskEditor';
 import JournalPanel from './components/JournalPanel';
 import ProjectsPanel from './components/ProjectsPanel';
 import CommandPalette from './components/CommandPalette';
+import Overview from './components/Overview';
 import Login from './components/Login';
 import Icon from './components/Icon';
 import { ApiError, api, API_BASE, fromServer, type JournalEvent } from './lib/api';
@@ -207,6 +208,7 @@ export default function App() {
   const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS);
   const [railOpen, setRailOpen] = useState(false);
   const [panel, setPanel] = useState<PanelName | null>(null);
+  const [overview, setOverview] = useState(false);
   const [editing, setEditing] = useState<Task | null>(null);
   const [creating, setCreating] = useState(false);
   const [createColumnId, setCreateColumnId] = useState('');
@@ -349,6 +351,8 @@ export default function App() {
         } else if (panel) {
           setPanel(null);
           setRailOpen(false);
+        } else if (overview) {
+          setOverview(false);
         } else if (filters.query) {
           setFilters({ ...filters, query: '' });
         }
@@ -356,6 +360,7 @@ export default function App() {
       }
 
       if (typing || !user || !board) return;
+      if (overview) return;
 
       if (e.key === '/') {
         e.preventDefault();
@@ -383,7 +388,7 @@ export default function App() {
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [user, board, paletteOpen, editing, creating, panel, filters]);
+  }, [user, board, paletteOpen, editing, creating, panel, overview, filters]);
 
   const allTags = useMemo(() => {
     const s = new Set<string>();
@@ -569,6 +574,7 @@ export default function App() {
   }
 
   function openPanel(p: PanelName) {
+    setOverview(false);
     setPanel(p);
     setRailOpen(true);
     if (p === 'journal') void refreshJournal();
@@ -1094,11 +1100,13 @@ export default function App() {
         <Sidebar
           railOpen={railOpen}
           panel={panel}
+          overviewOpen={overview}
           filters={filters}
           allTags={allTags}
           archivedCount={archived.length}
           theme={theme}
           onToggleRail={() => {
+            setOverview(false);
             if (panel) {
               setPanel(null);
               setRailOpen(false);
@@ -1106,6 +1114,11 @@ export default function App() {
               setPanel('filters');
               setRailOpen(true);
             }
+          }}
+          onOpenOverview={() => {
+            setOverview((open) => !open);
+            setPanel(null);
+            setRailOpen(false);
           }}
           onOpenPanel={openPanel}
           onClosePanel={() => {
@@ -1188,97 +1201,120 @@ export default function App() {
         />
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <Header
-            ref={searchRef}
-            query={filters.query}
-            onQuery={(q) => setFilters({ ...filters, query: q })}
-            onNewTask={() => openCreate(board.columns[0]?.id ?? '')}
-            activeFilterCount={activeFilterCount}
-            doneToday={doneCount}
-            totalOpen={openTasks.length}
-            live={live}
-            onOpenPalette={() => setPaletteOpen(true)}
-            onOpenFilters={() => {
-              setPanel('filters');
-              setRailOpen(true);
-            }}
-          />
-
-          <main className="flex min-h-0 flex-1 flex-col">
-            <DndContext
-              sensors={sensors}
-              collisionDetection={collisionDetection}
-              accessibility={{ announcements: silentAnnouncements, screenReaderInstructions }}
-              onDragStart={handleDragStart}
-              onDragMove={handleDragMove}
-              onDragOver={handleDragOver}
-              onDragEnd={handleDragEnd}
-              onDragCancel={handleDragCancel}
-            >
-              {/*
-                One board at every width. The columns keep a readable minimum and
-                the scroller snaps list by list on a phone, so narrowing the
-                frame never changes what the board is, only how much of it fits.
-              */}
-              <motion.div
-                ref={scrollerRef}
-                layoutScroll
-                data-testid="board-scroller"
-                className="kb-scroll flex min-h-0 flex-1 snap-x items-stretch gap-3 overflow-x-auto overflow-y-hidden px-4 pb-4 pt-1"
-              >
-                <SortableContext
-                  items={board.columns.map((c) => c.id)}
-                  strategy={horizontalListSortingStrategy}
-                >
-                  {board.columns.map((col) => (
-                    <BoardColumn
-                      key={col.id}
-                      column={col}
-                      tasks={tasksByColumn.get(col.id) ?? []}
-                      entryCounts={entryCounts}
-                      reorderable={isDesktop}
-                      dragHint={columnHint?.id === col.id ? { side: columnHint.side } : null}
-                      armed={dragging !== null && dragging.slot?.columnId === col.id}
-                      drag={dragCard}
-                      onOpenTask={setEditing}
-                      onQuickAdd={quickAdd}
-                      onRename={renameCol}
-                    />
-                  ))}
-                </SortableContext>
-              </motion.div>
-
-              {/*
-                Mounted for the whole pointer drag, drop spring included: dnd-kit
-                keeps a frozen clone of these children alive for as long as the
-                drop animation's promise takes, and that clone is what flies into
-                the slot. A keyboard drag has no overlay to fly.
-              */}
-              {dragging && dragging.mode === 'pointer' && overlayTask && (
-                <DragOverlayCard
-                  task={overlayTask}
-                  entryCount={entryCounts[dragging.id] ?? 0}
-                  velocityX={velocityX}
-                  throwVelocity={throwRef}
-                  onSettled={handleDragSettled}
-                />
-              )}
-            </DndContext>
-
-            {/*
-              The one assertive region. dnd-kit's own is left silent because its
-              messages are keyed to `over`, which a slot-resolved drag never
-              sets, and because a keyboard step does not fire a monitor event at
-              all. This one is written from the slot that was actually committed.
-            */}
-            <div
-              ref={liveRef}
-              className="kb-sr-only"
-              aria-live="assertive"
-              aria-atomic="true"
-              data-testid="drag-live"
+          {overview ? (
+            <Overview
+              board={board}
+              events={journal.events}
+              live={live}
+              onBack={() => setOverview(false)}
+              onOpenTask={(taskId) => {
+                setOverview(false);
+                openFromJournal(taskId);
+              }}
+              onOpenJournal={() => {
+                setOverview(false);
+                openPanel('journal');
+              }}
+              onOpenProjects={() => {
+                setOverview(false);
+                openPanel('projects');
+              }}
             />
-          </main>
+          ) : (
+            <>
+              <Header
+                ref={searchRef}
+                query={filters.query}
+                onQuery={(q) => setFilters({ ...filters, query: q })}
+                onNewTask={() => openCreate(board.columns[0]?.id ?? '')}
+                activeFilterCount={activeFilterCount}
+                doneToday={doneCount}
+                totalOpen={openTasks.length}
+                live={live}
+                onOpenPalette={() => setPaletteOpen(true)}
+                onOpenFilters={() => {
+                  setPanel('filters');
+                  setRailOpen(true);
+                }}
+              />
+
+              <main className="flex min-h-0 flex-1 flex-col">
+                <DndContext
+                  sensors={sensors}
+                  collisionDetection={collisionDetection}
+                  accessibility={{ announcements: silentAnnouncements, screenReaderInstructions }}
+                  onDragStart={handleDragStart}
+                  onDragMove={handleDragMove}
+                  onDragOver={handleDragOver}
+                  onDragEnd={handleDragEnd}
+                  onDragCancel={handleDragCancel}
+                >
+                  {/*
+                    One board at every width. The columns keep a readable minimum and
+                    the scroller snaps list by list on a phone, so narrowing the
+                    frame never changes what the board is, only how much of it fits.
+                  */}
+                  <motion.div
+                    ref={scrollerRef}
+                    layoutScroll
+                    data-testid="board-scroller"
+                    className="kb-scroll flex min-h-0 flex-1 snap-x items-stretch gap-3 overflow-x-auto overflow-y-hidden px-4 pb-4 pt-1"
+                  >
+                    <SortableContext
+                      items={board.columns.map((c) => c.id)}
+                      strategy={horizontalListSortingStrategy}
+                    >
+                      {board.columns.map((col) => (
+                        <BoardColumn
+                          key={col.id}
+                          column={col}
+                          tasks={tasksByColumn.get(col.id) ?? []}
+                          entryCounts={entryCounts}
+                          reorderable={isDesktop}
+                          dragHint={columnHint?.id === col.id ? { side: columnHint.side } : null}
+                          armed={dragging !== null && dragging.slot?.columnId === col.id}
+                          drag={dragCard}
+                          onOpenTask={setEditing}
+                          onQuickAdd={quickAdd}
+                          onRename={renameCol}
+                        />
+                      ))}
+                    </SortableContext>
+                  </motion.div>
+
+                  {/*
+                    Mounted for the whole pointer drag, drop spring included: dnd-kit
+                    keeps a frozen clone of these children alive for as long as the
+                    drop animation's promise takes, and that clone is what flies into
+                    the slot. A keyboard drag has no overlay to fly.
+                  */}
+                  {dragging && dragging.mode === 'pointer' && overlayTask && (
+                    <DragOverlayCard
+                      task={overlayTask}
+                      entryCount={entryCounts[dragging.id] ?? 0}
+                      velocityX={velocityX}
+                      throwVelocity={throwRef}
+                      onSettled={handleDragSettled}
+                    />
+                  )}
+                </DndContext>
+
+                {/*
+                  The one assertive region. dnd-kit's own is left silent because its
+                  messages are keyed to `over`, which a slot-resolved drag never
+                  sets, and because a keyboard step does not fire a monitor event at
+                  all. This one is written from the slot that was actually committed.
+                */}
+                <div
+                  ref={liveRef}
+                  className="kb-sr-only"
+                  aria-live="assertive"
+                  aria-atomic="true"
+                  data-testid="drag-live"
+                />
+              </main>
+            </>
+          )}
         </div>
 
         {(editing || creating) && (

@@ -7,11 +7,13 @@ export type PanelName = 'filters' | 'archive' | 'settings' | 'journal' | 'projec
 interface Props {
   railOpen: boolean;
   panel: PanelName | null;
+  overviewOpen: boolean;
   filters: FilterState;
   allTags: string[];
   archivedCount: number;
   theme: 'light' | 'dark';
   onToggleRail: () => void;
+  onOpenOverview: () => void;
   onOpenPanel: (p: PanelName) => void;
   onClosePanel: () => void;
   onFiltersChange: (f: FilterState) => void;
@@ -104,6 +106,21 @@ export default function Sidebar(props: Props) {
         </button>
 
         <span className="my-1.5 h-px w-5 bg-[var(--kb-border)]" />
+
+        <button
+          title="Overview"
+          aria-label="Overview"
+          aria-pressed={props.overviewOpen}
+          data-testid="rail-overview"
+          onClick={props.onOpenOverview}
+          className={`kb-focus relative grid h-[30px] w-[30px] place-items-center rounded-[10px] transition-colors duration-100 ${
+            props.overviewOpen
+              ? 'kb-accent-soft kb-accent'
+              : 'text-kb-muted hover:bg-[var(--kb-sunken)] hover:text-kb-text'
+          }`}
+        >
+          <Icon name="overview" size={16} />
+        </button>
 
         {railBtn('columns', 'Board', 'filters')}
         {railBtn('activity', 'Journal', 'journal')}
