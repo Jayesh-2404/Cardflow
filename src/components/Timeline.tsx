@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import Icon, { type IconName } from './Icon';
+import Linkify from './Linkify';
 import { useAutoGrow } from '../lib/autoGrow';
 import { absTime, dayLabel, relTime } from '../lib/format';
 import type { EventType, JournalEvent } from '../lib/api';
@@ -76,7 +77,7 @@ export function TimelineRow({ event, onDelete }: { event: JournalEvent; onDelete
         <p
           className={`text-[12.5px] leading-snug ${isNote ? 'whitespace-pre-wrap' : 'text-kb-muted'}`}
         >
-          {isNote ? event.detail || event.summary : event.summary}
+          <Linkify text={isNote ? event.detail || event.summary : event.summary} />
         </p>
         <time
           dateTime={event.createdAt}

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import Icon, { type IconName } from './Icon';
+import Linkify from './Linkify';
 import Segmented from './Segmented';
 import { absTime, dayLabel, relTime } from '../lib/format';
 import type { EventType, JournalEvent } from '../lib/api';
@@ -155,7 +156,7 @@ export default function JournalPanel({ events, onOpenTask, onRefresh, onDelete, 
                             e.type === 'note' ? '' : 'clamp-1'
                           }`}
                         >
-                          {e.summary}
+                          <Linkify text={e.summary} />
                         </span>
                       </span>
                       <time

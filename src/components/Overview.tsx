@@ -283,8 +283,13 @@ export default function Overview(props: Props) {
                         >
                           <Icon name={EVENT_ICON[event.type]} size={10} strokeWidth={2.25} />
                         </span>
-                        <span className="clamp-1 min-w-0 flex-1 text-[12.5px] text-kb-muted">
-                          {event.summary}
+                        <span className="min-w-0 flex-1">
+                          <span className="clamp-1 block text-[12.5px] text-kb-muted">
+                            {event.taskTitle}
+                          </span>
+                          <span className="clamp-1 block text-[11px] text-kb-faint">
+                            {event.summary}
+                          </span>
                         </span>
                         <span className="font-mono-kb shrink-0 text-[10px] text-kb-faint">
                           {relTime(event.createdAt)}
