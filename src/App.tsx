@@ -29,6 +29,7 @@ import JournalPanel from './components/JournalPanel';
 import ProjectsPanel from './components/ProjectsPanel';
 import CommandPalette from './components/CommandPalette';
 import Overview from './components/Overview';
+import Landing from './components/Landing';
 import Login from './components/Login';
 import Icon from './components/Icon';
 import { ApiError, api, API_BASE, fromServer, type JournalEvent } from './lib/api';
@@ -196,6 +197,8 @@ const centreOf = (r: { left: number; right: number; top: number; bottom: number 
 export default function App() {
   const [user, setUser] = useState<string | null>(null);
   const [booting, setBooting] = useState(true);
+  /** The landing page is the logged-out default; Login opens from it. */
+  const [authOpen, setAuthOpen] = useState(false);
   const [bootError, setBootError] = useState('');
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     try {
@@ -1058,6 +1061,7 @@ export default function App() {
   }
 
   if (!user || !board) {
+    if (!authOpen) return <Landing onEnter={() => setAuthOpen(true)} />;
     return (
       <Login
         onAuthed={(email, b) => {
