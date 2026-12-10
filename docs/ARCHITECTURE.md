@@ -93,7 +93,7 @@ Frontend, build time only:
 
 | Variable | Purpose |
 | --- | --- |
-| VITE_API_URL | Base URL of the API, inlined into the bundle at build time |
+| VITE_API_URL | Base URL of the API, inlined at build time. Leave it unset on Vercel: `vercel.json` proxies `/api/*` to the API so the auth cookies stay first-party |
 
 ## Diagrams
 

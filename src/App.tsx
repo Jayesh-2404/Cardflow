@@ -291,7 +291,9 @@ export default function App() {
         if (err instanceof ApiError && err.status === 401) {
           setUser(null);
         } else {
-          setBootError(`Cannot reach the API at ${API_BASE}. Check VITE_API_URL + backend CORS.`);
+          setBootError(
+            API_BASE ? `Cannot reach the API at ${API_BASE}.` : 'Cannot reach the API. Is it awake?',
+          );
         }
       } finally {
         if (!cancelled) setBooting(false);

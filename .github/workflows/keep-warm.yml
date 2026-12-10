@@ -1,0 +1,16 @@
+# Render's free web service sleeps after ~15 minutes idle, so the first visitor
+# waits ~40s for the API to wake. This pings under that window to keep it up.
+# Set up cron-job.org with the same URL if GitHub delays the schedule too often.
+name: keep-warm
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: curl -fsS --max-time 90 https://cardflow-api-zn9m.onrender.com/api/health
