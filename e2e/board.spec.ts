@@ -59,6 +59,15 @@ test.beforeEach(async ({ page, request }) => {
 });
 
 test.describe('board', () => {
+  test('a URL in the description becomes a real link', async ({ page }) => {
+    await card(page, 'Welcome — drag me to Doing').click();
+    await page.getByTestId('editor-details').fill('Spec lives at https://example.com/spec.');
+
+    const link = page.getByTestId('editor-details-links').getByRole('link');
+    await expect(link).toHaveAttribute('href', 'https://example.com/spec');
+    await expect(link).toHaveAttribute('target', '_blank');
+  });
+
 
   test('quick-add creates a card and it lands in the list', async ({ page }) => {
     const todo = page.getByTestId('board-column').first();

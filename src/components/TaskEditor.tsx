@@ -5,6 +5,7 @@ import { NoteComposer, Timeline } from './Timeline';
 import { useAutoGrow } from '../lib/autoGrow';
 import type { JournalEvent } from '../lib/api';
 import { absTime, elapsedLabel, runElapsed, shortId } from '../lib/format';
+import { splitLinks } from '../lib/linkify';
 import type { Column, Priority, Task } from '../types';
 
 export interface EditorDraft {
@@ -375,6 +376,7 @@ export default function TaskEditor(props: Props) {
               data-testid="editor-details"
               className="kb-input min-h-[85px] resize-y rounded-[var(--kb-r-lg)] p-3 leading-[1.4]"
             />
+            <DescriptionLinks text={draft.description} />
           </Section>
 
           {props.task && (
@@ -447,6 +449,30 @@ export default function TaskEditor(props: Props) {
           )}
         </div>
       </aside>
+    </div>
+  );
+}
+
+/**
+ * The description field is a textarea, so a pasted link is never clickable.
+ * These chips are the way out of it: visible only when the text has a URL.
+ */
+function DescriptionLinks({ text }: { text: string }) {
+  const links = splitLinks(text).filter((s) => s.href);
+  if (links.length === 0) return null;
+  return (
+    <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1" data-testid="editor-details-links">
+      {links.map((link, i) => (
+        <a
+          key={i}
+          href={link.href}
+          target="_blank"
+          rel="noreferrer noopener"
+          className="kb-focus max-w-full truncate rounded-[3px] text-[11.5px] text-kb-accent underline decoration-[var(--kb-accent-soft)] underline-offset-2 hover:decoration-current"
+        >
+          {link.text}
+        </a>
+      ))}
     </div>
   );
 }
