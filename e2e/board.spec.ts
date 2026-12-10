@@ -33,11 +33,14 @@ async function resetBoard(request: APIRequestContext, page: Page): Promise<void>
 
 async function login(page: Page): Promise<void> {
   await page.goto('/');
-  // Wait for boot to settle before deciding: the login form and the board
-  // swap in asynchronously, so checking too early races the session fetch.
+  // Wait for boot to settle before deciding: the landing page, the login form
+  // and the board swap in asynchronously, so checking too early races the
+  // session fetch.
+  const landing = page.getByTestId('landing');
   await expect(
-    page.getByTestId('login-form').or(page.getByTestId('board-column').first()),
+    landing.or(page.getByTestId('login-form')).or(page.getByTestId('board-column').first()),
   ).toBeVisible();
+  if (await landing.isVisible()) await page.getByTestId('landing-login').click();
   if (await page.getByTestId('login-form').isVisible()) {
     await page.getByTestId('email').fill(E2E_EMAIL);
     await page.getByTestId('password').fill(E2E_PASSWORD);
