@@ -197,6 +197,18 @@ const centreOf = (r: { left: number; right: number; top: number; bottom: number 
 export default function App() {
   const [user, setUser] = useState<string | null>(null);
   const [booting, setBooting] = useState(true);
+  /**
+   * This browser had a session last time. A returning user gets the spinner
+   * while /api/auth/me runs; everyone else gets the static landing at once,
+   * even if the free-tier API is asleep.
+   */
+  const [hadSession] = useState(() => {
+    try {
+      return localStorage.getItem('kb.signed-in') === '1';
+    } catch {
+      return false;
+    }
+  });
   /** The landing page is the logged-out default; Login opens from it. */
   const [authOpen, setAuthOpen] = useState(false);
   const [bootError, setBootError] = useState('');
@@ -306,6 +318,16 @@ export default function App() {
       cancelled = true;
     };
   }, []);
+
+  // Keep the flag above honest for the next load.
+  useEffect(() => {
+    try {
+      if (user) localStorage.setItem('kb.signed-in', '1');
+      else if (!booting) localStorage.removeItem('kb.signed-in');
+    } catch {
+      // ignore
+    }
+  }, [user, booting]);
 
   // live sync across tabs and devices; server push triggers a refetch
   useEffect(() => {
@@ -1025,7 +1047,9 @@ export default function App() {
     setRailOpen(false);
   }
 
-  if (booting) {
+  // Only a known user waits on the session call. A stranger can read the
+  // landing page while a sleeping API wakes up.
+  if (booting && hadSession) {
     return (
       <div className="kb-bg flex h-full items-center justify-center">
         <span className="flex items-center gap-2 text-[12.5px] text-kb-muted">
@@ -1036,7 +1060,7 @@ export default function App() {
     );
   }
 
-  if (bootError) {
+  if (bootError && hadSession) {
     return (
       <div className="kb-bg flex h-full items-center justify-center px-4">
         <div className="kb-panel max-w-sm p-5 text-center">
@@ -1060,7 +1084,7 @@ export default function App() {
     );
   }
 
-  if (!user || !board) {
+  if (booting || !user || !board) {
     if (!authOpen) return <Landing onEnter={() => setAuthOpen(true)} />;
     return (
       <Login
